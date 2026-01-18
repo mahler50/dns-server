@@ -1,6 +1,6 @@
 use std::net::UdpSocket;
 
-use dns_server::{TYPE_A, build_query};
+use dns_server::{DnsPacket, TYPE_A, build_query, ip_to_string};
 
 fn main() -> std::io::Result<()> {
     // bind udp socket
@@ -14,13 +14,12 @@ fn main() -> std::io::Result<()> {
 
     // receive response
     let mut buffer = [0u8; 512];
-    let (size, src) = socket.recv_from(&mut buffer)?;
-    println!(
-        "Received {} bytes from {}: {:?}",
-        size,
-        src,
-        &buffer[..size]
-    );
+    let (size, _src) = socket.recv_from(&mut buffer)?;
+
+    let ip = DnsPacket::from_bytes(&buffer[..size]);
+    ip.answers
+        .iter()
+        .for_each(|answer| println!("{}", ip_to_string(&answer.data)));
 
     Ok(())
 }
